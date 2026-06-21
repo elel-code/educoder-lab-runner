@@ -1,0 +1,31 @@
+{
+  "name": "educoder-lab-runner",
+  "exports": "./src/educoder.ts",
+  "tasks": {
+    "start": "PLAYWRIGHT_BROWSERS_PATH=0 deno run -A src/main.ts",
+    "extract:questions": "deno run --allow-read=questions_all.md --allow-write=data/questions.json scripts/extract-questions.ts",
+    "test": "PLAYWRIGHT_BROWSERS_PATH=0 deno run -A npm:@playwright/test test",
+    "test:headed": "PLAYWRIGHT_BROWSERS_PATH=0 deno run -A npm:@playwright/test test --headed",
+    "test:ui": "PLAYWRIGHT_BROWSERS_PATH=0 deno run -A npm:@playwright/test test --ui",
+    "report": "PLAYWRIGHT_BROWSERS_PATH=0 deno run -A npm:@playwright/test show-report",
+    "codegen": "PLAYWRIGHT_BROWSERS_PATH=0 deno run -A npm:@playwright/test codegen -b firefox --target=playwright-test",
+    "install:browsers": "deno task install:firefox && deno task install:chromium",
+    "install:firefox": "PLAYWRIGHT_BROWSERS_PATH=0 deno run -A npm:@playwright/test install firefox",
+    "install:chromium": "deno run -A scripts/install-chromium.ts"
+  },
+  "fmt": {
+    "exclude": [
+      "node_modules",
+      "playwright-report",
+      "test-results"
+    ]
+  },
+  "lint": {
+    "exclude": [
+      "node_modules",
+      "playwright-report",
+      "test-results"
+    ]
+  },
+  "nodeModulesDir": "auto"
+}

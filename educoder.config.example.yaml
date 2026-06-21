@@ -1,0 +1,7 @@
+account: "your-account"
+password: "your-password"
+chapterIndex: 1
+sectionIndex: 1
+alwaysStartFromFirstGroup: false
+
+headless: false
