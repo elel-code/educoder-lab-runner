@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
+export type EducoderSpeed = "fast" | "normal" | "slow";
+
 export type EducoderConfig = {
   account: string;
   password: string;
@@ -7,6 +9,7 @@ export type EducoderConfig = {
   sectionIndex: number;
   alwaysStartFromFirstGroup: boolean;
   headless: boolean;
+  speed: EducoderSpeed;
 };
 
 export type QuestionBank = {
@@ -46,21 +49,63 @@ export type EducoderTarget = {
 };
 
 type PaceRange = readonly [number, number];
+type PaceProfile = Record<
+  | "action"
+  | "shortAction"
+  | "navigation"
+  | "retry"
+  | "betweenGroups"
+  | "beforeEvaluation"
+  | "afterEvaluation"
+  | "betweenSections",
+  PaceRange
+>;
 
 const COURSE_TITLE = "软件工程与项目管理（23计算机）";
 const COURSE_TEACHER = "王求真";
 
 // 平台对连续高速操作比较敏感；所有关键动作都经过随机节奏控制。
-const PACE = {
-  action: [500, 1_600],
-  shortAction: [250, 900],
-  navigation: [1_200, 3_200],
-  retry: [900, 1_800],
-  betweenGroups: [2_000, 5_000],
-  beforeEvaluation: [2_500, 7_000],
-  afterEvaluation: [2_500, 6_500],
-  betweenSections: [5_000, 12_000],
-} satisfies Record<string, PaceRange>;
+const PACE_BY_SPEED: Record<EducoderSpeed, PaceProfile> = {
+  fast: {
+    action: [250, 800],
+    shortAction: [120, 400],
+    navigation: [700, 1_800],
+    retry: [500, 1_000],
+    betweenGroups: [1_000, 2_500],
+    beforeEvaluation: [1_500, 3_500],
+    afterEvaluation: [1_500, 3_500],
+    betweenSections: [2_500, 6_000],
+  },
+  normal: {
+    action: [500, 1_600],
+    shortAction: [250, 900],
+    navigation: [1_200, 3_200],
+    retry: [900, 1_800],
+    betweenGroups: [2_000, 5_000],
+    beforeEvaluation: [2_500, 7_000],
+    afterEvaluation: [2_500, 6_500],
+    betweenSections: [5_000, 12_000],
+  },
+  slow: {
+    action: [900, 2_600],
+    shortAction: [500, 1_500],
+    navigation: [2_000, 5_000],
+    retry: [1_500, 3_000],
+    betweenGroups: [4_000, 9_000],
+    beforeEvaluation: [5_000, 12_000],
+    afterEvaluation: [5_000, 11_000],
+    betweenSections: [10_000, 22_000],
+  },
+};
+
+const QUESTION_READ_MULTIPLIER: Record<EducoderSpeed, number> = {
+  fast: 0.65,
+  normal: 1,
+  slow: 1.7,
+};
+
+let PACE = PACE_BY_SPEED.normal;
+let activeSpeed: EducoderSpeed = "normal";
 
 /** 读取扁平 YAML 配置；缺失账号密码时保留空值，由入口统一报错。 */
 export async function readEducoderConfig(
@@ -79,6 +124,7 @@ export async function readEducoderConfig(
       false,
     ),
     headless: readBoolean(values, "headless", true),
+    speed: readSpeed(values, "speed", "normal"),
   };
 }
 
@@ -176,6 +222,8 @@ export async function runEducoderClassroomExperiments(
     throw new Error("No Educoder target sections provided.");
   }
 
+  activeSpeed = config.speed;
+  PACE = PACE_BY_SPEED[activeSpeed];
   let coursePage = await openEducoderClassroomExperimentPage(page, config);
 
   for (const [targetIndex, target] of targets.entries()) {
@@ -655,7 +703,9 @@ async function paceForQuestionGroup(page: Page, questionGroup: QuestionGroup) {
   }, 0);
   const estimatedReadingMs = 1_800 + questionGroup.questions.length * 700 +
     textLength * 14;
-  const boundedReadingMs = clamp(estimatedReadingMs, 3_000, 12_000);
+  const multipliedReadingMs = estimatedReadingMs *
+    QUESTION_READ_MULTIPLIER[activeSpeed];
+  const boundedReadingMs = clamp(multipliedReadingMs, 2_000, 20_000);
 
   // 等待时间随题目文字量增长，再叠加随机抖动，避免固定节奏。
   await page.waitForTimeout(
@@ -907,6 +957,23 @@ function readBoolean(
   }
 
   throw new Error(`${name} must be true or false, got: ${value}`);
+}
+
+function readSpeed(
+  values: Map<string, string | number | boolean>,
+  name: string,
+  fallback: EducoderSpeed,
+) {
+  const value = values.get(name);
+  if (value === undefined) {
+    return fallback;
+  }
+
+  if (value === "fast" || value === "normal" || value === "slow") {
+    return value;
+  }
+
+  throw new Error(`${name} must be fast, normal, or slow, got: ${value}`);
 }
 
 function formatError(error: unknown) {

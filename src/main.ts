@@ -17,7 +17,7 @@ if (!config.account || !config.password) {
 // chapterIndex/sectionIndex 是起点；这里会展开成从起点到最后章节的所有小节。
 const targets = await loadEducoderTargets(config);
 console.log(
-  `Loaded ${targets.length} section(s) from chapterIndex=${config.chapterIndex}, sectionIndex=${config.sectionIndex}.`,
+  `Loaded ${targets.length} section(s) from chapterIndex=${config.chapterIndex}, sectionIndex=${config.sectionIndex}, speed=${config.speed}.`,
 );
 
 const browser = await firefox.launch({

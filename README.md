@@ -76,6 +76,7 @@ sectionIndex: 3
 alwaysStartFromFirstGroup: true
 
 headless: false
+speed: normal
 ```
 
 字段说明：
@@ -86,9 +87,16 @@ headless: false
 - `sectionIndex`：起始小节，从 `1` 开始计数。
 - `alwaysStartFromFirstGroup`：是否进入小节后先点击 `上一关` 回到第一题组。
 - `headless`：是否无头运行。调试时建议设为 `false`。
+- `speed`：自动化速度档位，支持 `fast`、`normal`、`slow`。
 
 `chapterIndex` 和 `sectionIndex` 只表示起点。CLI
 会从这个小节开始，继续执行当前章节后续小节，然后执行后续章节。
+
+速度档位建议：
+
+- `fast`：等待较短，适合本地网络稳定、只跑少量小节时使用。
+- `normal`：默认档位，速度和稳定性折中。
+- `slow`：等待更长，适合平台加载慢、频繁风控或页面状态不稳定时使用。
 
 如果不想修改默认配置文件，可以使用环境变量指定另一个配置文件：
 
@@ -208,6 +216,7 @@ deno task install:chromium
 ### 平台风控或页面异常关闭
 
 脚本内置随机节奏控制，会在章节跳转、选项点击、评测、题组切换和小节切换之间自动等待。如果课程弹窗页被关闭，会尝试重新打开课程实验页并重试当前小节一次。
+如果仍然触发风控，把配置里的 `speed` 改成 `slow`。
 
 ## 开发检查
 
