@@ -570,10 +570,30 @@ async function setQuestionOptionSelected(
   }
 
   await pace(page, PACE.shortAction);
-  await optionLocator.scrollIntoViewIfNeeded();
-  await optionLocator.click();
+  await setInputChecked(input, optionLocator, selected);
   await waitForCheckedState(page, input, selected);
   await pace(page, PACE.shortAction);
+}
+
+async function setInputChecked(
+  input: Locator,
+  fallbackClickTarget: Locator,
+  selected: boolean,
+) {
+  try {
+    // Ant Design 的 label/外层 a 在滚动容器里偶尔会吞点击；直接操作 input 更稳。
+    if (selected) {
+      await input.check({ force: true, timeout: 5_000 });
+    } else {
+      await input.uncheck({ force: true, timeout: 5_000 });
+    }
+    return;
+  } catch {
+    await fallbackClickTarget.scrollIntoViewIfNeeded({ timeout: 5_000 }).catch(
+      () => undefined,
+    );
+    await fallbackClickTarget.click({ force: true, timeout: 5_000 });
+  }
 }
 
 function questionOptionLocator(
